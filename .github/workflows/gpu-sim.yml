@@ -70,5 +70,10 @@ jobs:
           if grep -E 'VirtualGPU error|no CUDA-capable device|SKIPPED|FAILED' tests.out tests.err; then
             echo "The simulator reported an error or a test did not run."; exit 1
           fi
-          grep -E '^\[  PASSED  \] ' tests.out
-          echo "device launches during the tests: $(grep -c '^\[vgpu\]\[counters\] ' tests.err || true)"
+          grep -q '^\[  PASSED  \] 41 tests\.$' tests.out
+          n=$(grep -c '^\[vgpu\]\[counters\] ' tests.err || true)
+          echo "device launches during the tests: $n"
+          if [ "$n" -ne 36 ]; then echo "Expected 36 kernel launches on the simulated device."; exit 1; fi
+          if ! grep -q '^\[vgpu\]\[counters\] .*demosaicKernel' tests.err; then
+            echo "demosaicKernel did not run on the simulated device."; exit 1
+          fi
