@@ -62,14 +62,13 @@ jobs:
 
       - name: Run the tests
         run: |
-          timeout -s KILL 60m vgpu run --counters ctest --test-dir build -E 'Performance' \
-            --output-on-failure --timeout 600 > ctest.out 2> ctest.err || { cat ctest.out ctest.err; exit 1; }
-          cat ctest.out
+          timeout -s KILL 60m vgpu run --counters ./build/tests/isp_tests \
+            --gtest_filter='-*Performance*' > tests.out 2> tests.err || { cat tests.out tests.err; exit 1; }
+          cat tests.out
           echo "--- stderr (tail) ---"
-          tail -n 40 ctest.err
-          if grep -E 'VirtualGPU error|no CUDA-capable device|Not Run|Skipped|SKIPPED|Timeout' ctest.out ctest.err; then
+          tail -n 40 tests.err
+          if grep -E 'VirtualGPU error|no CUDA-capable device|SKIPPED|FAILED' tests.out tests.err; then
             echo "The simulator reported an error or a test did not run."; exit 1
           fi
-          grep -E 'tests passed' ctest.out
-          grep -q '100% tests passed, 0 tests failed out of ' ctest.out
-          echo "device launches during the tests: $(grep -c '^\[vgpu\]\[counters\] ' ctest.err || true)"
+          grep -E '^\[  PASSED  \] ' tests.out
+          echo "device launches during the tests: $(grep -c '^\[vgpu\]\[counters\] ' tests.err || true)"
